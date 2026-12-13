@@ -14,7 +14,8 @@ cluster exports) and at which interval it was sampled (the resolution tag), and 
 
 ## Status
 
-The published model is `aximoe-261123`, 4,036,464 parameters. Its weights and its model card are
+The published model is `aximoe-261214`, 4,036,464 parameters, its two inner layers run twice on
+the same weights ([inner layers looped](docs/methods/loop.md)). Its weights and its model card are
 at [huggingface.co/axiomhq/aximoe](https://huggingface.co/axiomhq/aximoe);
 [recipe.md](recipe.md) lists every step of its training.
 
@@ -29,10 +30,10 @@ models and Aximö; shown are the two above and the two below it:
 | model            |   MASE |   CRPS | mean rank by CRPS |
 |------------------|-------:|-------:|------------------:|
 | Toto 2.0 313m    | 0.5853 | 0.4856 |              2.99 |
-| Toto 2.0 22m     | 0.6008 | 0.4997 |              4.50 |
-| `aximoe-261123`  | 0.6218 | 0.5136 |              6.19 |
-| Toto 2.0 4m      | 0.6241 | 0.5172 |              6.38 |
-| Toto 1.0         | 0.6166 | 0.5188 |              6.99 |
+| Toto 2.0 22m     | 0.6008 | 0.4997 |              4.53 |
+| `aximoe-261214`  | 0.6171 | 0.5100 |              5.84 |
+| Toto 2.0 4m      | 0.6241 | 0.5172 |              6.43 |
+| Toto 1.0         | 0.6166 | 0.5188 |              7.03 |
 
 Forecasts further ahead than 16 samples feed the model its own output with its band. The model
 card lists the limits: the levels from 99 % up, the time a forecast takes, and series that are
@@ -53,8 +54,8 @@ not container metrics.
 
 ```bash
 uv sync
-hf download axiomhq/aximoe --revision aximoe-261123 --local-dir data/models/aximoe-261123
-uv run python python/aximoe/forecast.py --model data/models/aximoe-261123 \
+hf download axiomhq/aximoe --revision aximoe-261214 --local-dir data/models/aximoe-261214
+uv run python python/aximoe/forecast.py --model data/models/aximoe-261214 \
     --in examples/series.f32 --out bands.f32 --resolution 60 --tag auto --length 2016
 ```
 
@@ -93,38 +94,42 @@ of this repository; `python/aximoe/store.py` reads and writes the store's arrays
 
 ## Training
 
-The published model `aximoe-261123` trained on one merged store: several months of the
+The published model `aximoe-261214` trained on one merged store: several months of the
 Kubernetes container metrics of Axiom's own fleet at seven bin widths from 10 seconds to 1 hour,
 and stored generated series. All tiles carry Toto 2.0 313m's forecasts.
 
 The store holds Axiom's own telemetry and is not published. In its directory sit the teacher's
 forecasts on the 16-step grid (`shift16-313m/`, [patch width](docs/methods/patch-width.md)) and
 its forecasts of hidden patches (`ahead-313m/` and `ahead16-313m/`,
-[far labels](docs/methods/far-labels.md)). With such a store in place, the published model's run
-was, from the repository root:
+[far labels](docs/methods/far-labels.md)). With such a store in place, the published model's two
+runs were, from the repository root: the main training, then the same flags again from its
+weights with the inner layers looped ([inner layers looped](docs/methods/loop.md)):
 
 ```bash
 S=data/derived/<store>
 A=$S/ahead-313m B=$S/ahead16-313m
-AXIMOE_PATCH=16 AXIMOE_SHIFT_TEACHER=$PWD/$S/shift16-313m \
-python python/aximoe/train.py --store $S/teacher-313m \
-    --batch 64 --lr 1.2e-3 --warmup 200 --lr-decay cosine --steps 1175000 --eval-every 100000 \
-    --eval-tiles 2048 --eval-seed 0 --eval-splits heldout_time,heldout_container,heldout_channel \
-    --save-every 100000 --seed 1 \
-    --width-shares 10:1,30:1,60:1,300:0.5,900:0.2,1800:0.3,3600:0.3 \
-    --synthetic-share 0.3 --stream-share 0.2 --stream-family any-pulse --stream-late 0.3 \
-    --empty-context-loss off --rope on --dtype fp16 \
-    --canon 4 --unroll 17 --unroll-depths 17:0.5,61:0.5 --mask-tail 0 --frozen-feedback on \
-    --ahead-teacher $A/coarse,$A/fine2,$A/fine3,$A/fine4,$A/fine5,$A/fine6,$A/fine,$A/synthetic,$B/coarse,$B/fine2,$B/fine3,$B/fine4,$B/fine5,$B/fine6,$B/fine,$B/synthetic \
-    --save data/models/<run>/seed1
+export AXIMOE_PATCH=16 AXIMOE_SHIFT_TEACHER=$PWD/$S/shift16-313m
+FLAGS=(--store $S/teacher-313m
+    --batch 64 --lr 1.2e-3 --warmup 200 --lr-decay cosine --eval-every 100000
+    --eval-tiles 2048 --eval-seed 0 --eval-splits heldout_time,heldout_container,heldout_channel
+    --save-every 25000 --seed 1
+    --width-shares 10:1,30:1,60:1,300:0.5,900:0.2,1800:0.3,3600:0.3
+    --synthetic-share 0.3 --stream-share 0.2 --stream-family any-pulse --stream-late 0.3
+    --empty-context-loss off --rope on --dtype fp16 --optimizer muon --muon-scale 0.4
+    --canon 4 --unroll 17 --unroll-depths 17:0.5,61:0.5 --mask-tail 0 --frozen-feedback on
+    --ahead-teacher $A/coarse,$A/fine2,$A/fine3,$A/fine4,$A/fine5,$A/fine6,$A/fine,$A/synthetic,$B/coarse,$B/fine2,$B/fine3,$B/fine4,$B/fine5,$B/fine6,$B/fine,$B/synthetic
+    --fast-pass on)
+python python/aximoe/train.py "${FLAGS[@]}" --steps 587500 --save data/models/<run>/seed1
+python python/aximoe/train.py "${FLAGS[@]}" --steps 58750 --load data/models/<run>/seed1 \
+    --loop-inner 2 --spill-limit 1000000 --save data/models/<run>-looped/seed1
 ```
 
-Training runs on one GPU
-(`CUDA_VISIBLE_DEVICES` picks it): 16 hours 35 minutes on an RTX 2080 Ti, 19.7 steps a second.
-Three draws in ten are a stored generated tile, the others pick a bin width by its share and
-then a tile of that width, and 13 of every 64 tiles in a batch are generated afresh. The
-learning rate falls to zero along half a cosine, and
-the final weights are the published ones. Every `--resume-every` steps (default 5,000) the run
+Training runs on one GPU (`CUDA_VISIBLE_DEVICES` picks it): on an RTX 2080 Ti the main training
+takes 6 hours 16 minutes at 26.1 steps a second, the looped one 52 minutes at about 20 steps a
+second. Three draws in ten are a stored generated tile, the others pick a bin width by its share
+and then a tile of that width, and 13 of every 64 tiles in a batch are generated afresh. In each
+run the learning rate rises over 200 steps and falls to zero along half a cosine, and the final
+weights of the looped run are the published ones. Every `--resume-every` steps (default 5,000) the run
 writes `resume.pt`, from which `--resume` continues it after a crash.
 [recipe.md](recipe.md) lists every step of the recipe with its method page.
 
@@ -167,7 +172,7 @@ python python/aximoe/mcp_server.py investigate --dataset k8s-metrics-prod --cont
 
 | Variable         | Default                              | Meaning                                              |
 |------------------|--------------------------------------|------------------------------------------------------|
-| `AXIMOE_MODEL`   | `<repo>/data/models/aximoe-261123`   | the model directory: `student.pt` and `model.json`   |
+| `AXIMOE_MODEL`   | `<repo>/data/models/aximoe-261214`   | the model directory: `student.pt` and `model.json`   |
 | `AXIMOE_DEVICE`  | `cpu`                                | `cpu`, `cuda` (the first visible GPU) or `mps`       |
 | `AXIMOE_MCP_LOG` | `<repo>/data/aximoe-mcp/calls.jsonl` | every call: time, parameters, report or error        |
 | `AXIMOE_OUTPUT`  | `text`                               | `text`: the text report; `json`: the JSON after it   |

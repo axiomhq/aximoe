@@ -1,13 +1,13 @@
 # Recipe of the published model
 
-The published model `aximoe-261123`, released 2026-11-23: the final weights of its run, seed 1.
-Each step links the method page that says what is done. Against the model before it, `aximoe-261115`, it is 1.1 % better on BOOMLET's MASE
-and CRPS with the channel tag picked per window (0.6218 against 0.6286, 0.5136 against 0.5192),
-2.2 % and 2.0 % better on GIFT-Eval Web, and 0.5 to 0.6 % better by rollout on our own unseen
-containers and unseen channels at the levels 0.1 to 0.9. The trade-off is again the upper outer
-band: the levels 0.99 and above are 9 to 57 % worse on unseen channels and 16 to 32 % worse on
-unseen containers. On BOOMLET, with the tag picked,
-its mean rank by CRPS is 6.19 among the 23 published models and itself.
+The published model `aximoe-261214`, released 2026-12-14: the final weights of its second run,
+the inner layers looped, seed 1. Each step links the method page that says what is done. Against
+the model before it, `aximoe-261123`, it is 0.8 % and 0.7 % better on BOOMLET's MASE and CRPS with
+the channel tag picked per window (0.6171 against 0.6218, 0.5100 against 0.5136; paired 0.9926 and
+0.9931), PENDING GIFT-Eval Web and our own held-out tiles. It trains in less than half the time
+(7 hours 8 minutes against 16 hours 35 minutes on an RTX 2080 Ti) and forecasts in 1.3 to 1.5
+times the time. On BOOMLET, with the tag picked, its mean rank by CRPS is 5.84 among the 23
+published models and itself.
 
 - **Data, fine widths:** 10-second, 30-second and 1-minute tiles of several months of our own fleet. [data](docs/methods/data.md)
 - **Data, coarse widths:** the same fleet at 5 minutes, 15 minutes, 30 minutes and 1 hour. [coarse widths](docs/methods/coarse-widths.md)
@@ -23,6 +23,7 @@ its mean rank by CRPS is 6.19 among the 23 published models and itself.
 - **Backbone:** a dense causal transformer of four pre-norm layers, width 256, four attention heads and SwiGLU blocks of width 688. [student](docs/methods/student.md)
 - **Positions:** every attention layer rotates its queries and keys by the patch position; the model has no learned position table. [rotary positions](docs/methods/rotary-positions.md)
 - **Position mix:** each layer adds a learned mix of a position and the three before it, before the attention and before the block; 4,036,464 parameters in all. [position mix](docs/methods/position-mix.md)
+- **Inner loop:** the two layers between the first and the last run twice in sequence with the same weights, 1 2 3 2 3 4, trained in after the main training; no parameter is added. [inner layers looped](docs/methods/loop.md)
 - **Head:** fifteen quantile levels from 0.01 to 0.999 for each of the next 16 steps, monotone by construction. [student](docs/methods/student.md)
 - **Loss on the truth:** pinball at all fifteen levels; the six outer levels learn from the truth alone. [student](docs/methods/student.md)
 - **Unroll:** per step the last context patches, up to 17 on half of the steps and up to 61 on the other half, are replaced by the model's own forecasts, median and band, without gradients; every tile trains the rollout. [deep unroll](docs/methods/deep-unroll.md)
@@ -30,11 +31,11 @@ its mean rank by CRPS is 6.19 among the 23 published models and itself.
 - **Channel tag:** one learned vector per channel of the tile index, plus an `unknown` row, added to every patch; the held-out channel's row is never trained, and its name maps to `unknown`. [tags](docs/methods/tags.md)
 - **Resolution tag:** one learned vector per bin width, ten widths from 10 seconds to 1 hour, plus an `unknown` row, added the same way. [tags](docs/methods/tags.md)
 - **Tag dropout:** each of the two tags becomes `unknown` with probability 0.1 per training tile, so the model also forecasts without them. [tags](docs/methods/tags.md)
-- **Optimiser:** AdamW at a learning rate of 1.2e-3 after 200 warm-up steps, falling to zero along half a cosine, batch 64, gradients clipped at norm 1. [schedule](docs/methods/schedule.md), [training](docs/methods/training.md)
-- **Length:** 1,175,000 steps; with 13 tiles of a batch generated afresh instead of 6, the stored tiles are drawn as often as for the model before it. [schedule](docs/methods/schedule.md)
+- **Optimiser:** Muon at scale 0.4 for each layer's attention and feed-forward matrices, AdamW for the other parameters, at a learning rate of 1.2e-3 after 200 warm-up steps, falling to zero along half a cosine, batch 64, gradients clipped at norm 1. [muon](docs/methods/muon.md), [schedule](docs/methods/schedule.md), [training](docs/methods/training.md)
+- **Length:** 587,500 steps; then 58,750 steps more from those weights with the inner loop, under the same flags, a new warm-up and cosine and the optimisers' state started afresh. [schedule](docs/methods/schedule.md), [inner layers looped](docs/methods/loop.md)
 - **Precision:** the passes in half precision, float16 with loss scaling; the teacher's quantiles stored in float16; the unroll's passes and the training pass replayed as CUDA graphs. [training](docs/methods/training.md)
-- **Seed:** seed 1, the one run of this recipe with rotary positions. [schedule](docs/methods/schedule.md)
-- **Weights:** the final weights. [schedule](docs/methods/schedule.md)
+- **Seed:** seed 1, PENDING the seed pick on GIFT-Eval Web. [schedule](docs/methods/schedule.md)
+- **Weights:** the final weights of the looped run. [schedule](docs/methods/schedule.md)
 - **Floor:** in a window with no value below zero, every forecast quantile is clipped at zero. [floor](docs/methods/floor.md)
 - **Rollout:** past the first 16 steps, each forecast patch's median joins the context with its 0.1 and 0.9 levels as its band, and the next patch is forecast from it, in `forecast.py` and in the MCP server alike. [rollout](docs/methods/rollout.md), [band input](docs/methods/band-input.md)
 - **Frame:** with `forecast.py --frame context-at-floor`, which the published benchmark numbers use, a window whose scale at its last observed patch is at the floor keeps the given context's statistics for its fed-back patches. [frame](docs/methods/frame.md)

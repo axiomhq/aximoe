@@ -4,6 +4,8 @@ In use since 2026-11-15, in the release `aximoe-261115`.
 
 Since 2026-11-23 the published model `aximoe-261123` trains on the same stores with the same width shares.
 
+Since 2026-12-14 the published model `aximoe-261214` does the same; the rest of this page holds for it.
+
 ## What it does
 
 The training store holds the fleet's series at seven bin widths: 10 seconds, 30 seconds and

@@ -4,6 +4,8 @@ Since 2026-11-15 the release `aximoe-261115` has resolution rows for ten widths 
 
 Since 2026-11-23 the published model `aximoe-261123` has the same rows; its published BOOMLET number picks the channel row per window, with the `unknown` row reported beside it.
 
+Since 2026-12-14 the published model `aximoe-261214` does the same; the rest of this page holds for it.
+
 The channel row with its `unknown` row and 0.1 dropout since 2026-10-28, one row per channel
 decided 2026-11-01, the resolution row since 2026-10-31; both in the release `aximoe-261105`
 (`model.json` config: `backbone_tags` and `resolution_tags` true).

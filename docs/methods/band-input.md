@@ -4,6 +4,8 @@ Since 2026-11-15 the release `aximoe-261115` unrolls deeper and with frozen stat
 
 Since 2026-11-23 the published model `aximoe-261123` reads the same input beside patches of 16 steps ([patch width](patch-width.md)).
 
+Since 2026-12-14 the published model `aximoe-261214` does the same; the rest of this page holds for it.
+
 Measured 2026-11-04 and 2026-11-05; in the release `aximoe-261105` since 2026-11-05, seed 2,
 with the band carried by `forecast.py` and by the MCP server's rollout. The full recipe with the
 band input runs `train.py` with the recipe of record plus `--unroll 3` (on the A40: 347,932

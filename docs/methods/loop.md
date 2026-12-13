@@ -1,7 +1,8 @@
 # The inner layers looped
 
-Available since 2026-12-13 as `--loop-inner`. The published model `aximoe-261123` runs each of
-its four layers once.
+Available since 2026-12-13 as `--loop-inner`; the published model `aximoe-261214` runs its two
+inner layers twice (`loop_inner` 2). The model before it, `aximoe-261123`, runs each of its four
+layers once.
 
 ## What it does
 

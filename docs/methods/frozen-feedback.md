@@ -5,6 +5,8 @@ In use since 2026-11-15, in the release `aximoe-261115`
 
 Since 2026-11-23 the published model `aximoe-261123` trains the same way and `forecast.py` forecasts so; its benchmark numbers use the forecaster's frame at the scale floor ([frame](frame.md)). The MCP server's rollout (`investigate.Model.forecast`) standardises each fed-back patch with the running statistics at its own end.
 
+Since 2026-12-14 the published model `aximoe-261214` does the same; the rest of this page holds for it.
+
 ## What it does
 
 Inputs are standardised with running statistics: patch `s` uses the location and scale at the

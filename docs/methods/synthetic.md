@@ -4,6 +4,8 @@ In use since 2026-11-15, in the release `aximoe-261115`.
 
 Since 2026-11-23 the published model `aximoe-261123` draws 13 of every 64 tiles afresh, half of them pulse trains ([pulse trains](pulse-trains.md)) and three in ten with a late start ([late starts](late-starts.md)); the stored generated tiles are the same.
 
+Since 2026-12-14 the published model `aximoe-261214` does the same; the rest of this page holds for it.
+
 ## What it does
 
 `python/aximoe/synthetic.py` draws series of 2,048 steps at a nominal bin width: a periodic core

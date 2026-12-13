@@ -4,6 +4,8 @@ Since 2026-11-15 the release `aximoe-261115` also learns the teacher's forecasts
 
 Since 2026-11-23 the published model `aximoe-261123` learns the teacher's forecasts on a 16-step grid, from a second pass of the teacher over every tile read from step 16 ([patch width](patch-width.md)). The rest of this page holds for it.
 
+Since 2026-12-14 the published model `aximoe-261214` does the same; the rest of this page holds for it.
+
 Toto 2.0 313m is the teacher since 2026-10-28 and the distillation weight is fixed at 1.0 since
 2026-10-29; the release `aximoe-261105` (`model.json`: `"teacher": "Datadog/Toto-2.0-313m"`)
 trained under both.
