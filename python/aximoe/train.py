@@ -939,6 +939,9 @@ def parse(argv=None) -> argparse.Namespace:
                          "in single precision; printed are the count of values that differ and each pass's distance to single precision")
     ap.add_argument("--compile-mode", default="reduce-overhead", choices=["default", "reduce-overhead"],
                     help="torch.compile's mode; reduce-overhead replays the compiled passes as CUDA graphs")
+    ap.add_argument("--spill-limit", type=int, default=16,
+                    help="the compiler's autotuner times only the block shapes whose kernels spill at most this many registers "
+                         "(16, the compiler's default); 1000000 times every shape")
     ap.add_argument("--device", default="cuda", help="cuda, cpu, or mps on a Mac")
     args = ap.parse_args(argv)
     a, b = args.lambda_.split(":")
@@ -1140,6 +1143,8 @@ def main(argv=None, link=None):
         if matrices is not None:
             opts[1].load_state_dict(resume["muon"])
         scaler.load_state_dict(resume.get("scaler", scaler.state_dict()))
+    torch._inductor.config.triton.spill_threshold = args.spill_limit
+    print(f"autotuner spill limit: {args.spill_limit} registers", flush=True)
     forward_full = torch.compile(model.forward_full, mode=args.compile_mode) if args.compile == "on" else model.forward_full
     hidden_fn = torch.compile(model.hidden, mode=args.compile_mode) if args.compile == "on" else model.hidden
     head_fn = torch.compile(model.head, mode=args.compile_mode) if args.compile == "on" else model.head
