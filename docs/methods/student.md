@@ -27,7 +27,8 @@ SiLU (sigmoid linear unit, `x * sigmoid(x)`), `Linear(1024, 256)`; plus a learne
 of the 64 positions (`pos`), the channel row and the resolution row ([tags](tags.md)).
 
 **Backbone** (`Layer`). Four pre-norm layers of width 256: each block normalises its input and
-adds its output back to the stream.
+adds its output back to the stream. With `--loop-inner` the layers between the first and the last
+run more than once on the same weights ([inner layers looped](loop.md)).
 - RMSNorm (root-mean-square normalisation, eps 1e-4), then causal self-attention with four heads
   (`nn.MultiheadAttention` under an upper-triangular mask: a patch attends to itself and the
   patches before it);
