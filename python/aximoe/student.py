@@ -108,6 +108,8 @@ class StudentConfig:
     diff_attention: bool = False
     # the layers run this many times in sequence with the same weights
     loops: int = 1
+    # the layers between the first and the last run this many times in sequence with the same weights
+    loop_inner: int = 1
     # hidden width of the patch embedding and of the head; -1 is four times d_model, 0 makes both one linear map
     io_hidden: int = -1
     # positions enter each attention as a rotation of queries and keys; the input carries no position embedding
@@ -858,8 +860,11 @@ class Student(nn.Module):
         return self.head(self.norm(x), anchors)[:, 0], kept_rows
 
     def stack(self) -> list[Layer]:
-        """The layers in the order a pass runs them, each `loops` times."""
-        return [layer for _ in range(self.cfg.loops) for layer in self.layers]
+        """The layers in the order a pass runs them: the first, the ones between it and the last
+        `loop_inner` times, the last; that sequence `loops` times."""
+        layers = list(self.layers)
+        once = layers if len(layers) < 3 else layers[:1] + layers[1:-1] * self.cfg.loop_inner + layers[-1:]
+        return once * self.cfg.loops
 
     def num_params(self) -> int:
         return sum(p.numel() for p in self.parameters())

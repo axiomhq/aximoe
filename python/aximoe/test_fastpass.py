@@ -67,6 +67,10 @@ class Rows(unittest.TestCase):
         # three layers run twice: six places of the stack, each with a cache of its own
         self.passes(model_of(rope=True, layers=3, loops=2))
 
+    def test_with_the_inner_layers_looped(self):
+        # three layers, the middle one twice: four places of the stack, each with a cache of its own
+        self.passes(model_of(rope=True, layers=3, loop_inner=2))
+
 
 if __name__ == "__main__":
     unittest.main()
