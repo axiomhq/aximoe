@@ -1,6 +1,6 @@
 """Draws the model card's figures into hf/images/:
 
-    uv run python hf/figures.py [--model data/models/aximoe-261123] [--device cpu]
+    uv run python hf/figures.py [--model data/models/aximoe-261214] [--device cpu]
 
 `forecast.png`: four of the example series, the last 96 steps held out, against the published
 model's forecast of them. `eval.png`: the headline of the investigation eval of 11 and 12 Nov
@@ -149,7 +149,7 @@ def eval_figure(out: str) -> None:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--model", default=os.path.join(REPO, "data", "models", "aximoe-261123"))
+    ap.add_argument("--model", default=os.path.join(REPO, "data", "models", "aximoe-261214"))
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--out", default=os.path.join(REPO, "hf", "images"))
     args = ap.parse_args(argv)
