@@ -224,10 +224,11 @@ models and Aximö; shown are the two above and the two below it:
 ## Limitations
 
 - After a short spike just before the forecast, the median stays high for hundreds of steps.
-- PENDING the levels 0.99 and above against `aximoe-261123` on our held-out tiles.
-- A forecast takes 1.3 to 1.5 times as long as with `aximoe-261123`, whose layers each run once:
+- On a metric the model has no channel row for, the 1 % and 5 % levels score 3.1 and 1.3 % worse
+  than in `aximoe-261123` and the median 0.4 % worse; the 99 % and higher levels score 14 to 26 %
+  better there.
+- A forecast takes 1.3 to 1.4 times as long as with `aximoe-261123`, whose layers each run once:
   in the MCP server's shape, 8 hours of 1-minute context forecast 60 minutes ahead, 4,096 series
-  take 10.2 s against 6.8 s on 8 threads of an AMD Ryzen Threadripper 3960X (PENDING re-timed
-  on an idle machine).
+  take 10.1 s against 7.3 s on 8 threads of an AMD Ryzen Threadripper 3960X.
 - It is trained on container metrics; other kinds of series have no channel row of their own and
   run on the `unknown` row or, with `--tag auto`, the row that fits them best.

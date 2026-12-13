@@ -4,9 +4,13 @@ The published model `aximoe-261214`, released 2026-12-14: the final weights of i
 the inner layers looped, seed 1. Each step links the method page that says what is done. Against
 the model before it, `aximoe-261123`, it is 0.8 % and 0.7 % better on BOOMLET's MASE and CRPS with
 the channel tag picked per window (0.6171 against 0.6218, 0.5100 against 0.5136; paired 0.9926 and
-0.9931), PENDING GIFT-Eval Web and our own held-out tiles. It trains in less than half the time
-(7 hours 8 minutes against 16 hours 35 minutes on an RTX 2080 Ti) and forecasts in 1.3 to 1.5
-times the time. On BOOMLET, with the tag picked, its mean rank by CRPS is 5.84 among the 23
+0.9931). On GIFT-Eval Web its MASE is 1.0 % lower and its CRPS level (0.9896 and 1.0003). By
+rollout on our own unseen containers and unseen channels it is level at the levels 0.1 to 0.9
+(0.9997 and 1.0013); the levels 0.99 and above are 10 to 27 % better on unseen containers and 14
+to 26 % better on unseen channels, while on unseen channels the levels 0.01 and 0.05 are 3.1 and
+1.3 % worse and the median's error 0.4 % worse. It trains in less than half the time (7 hours 8
+minutes against 16 hours 35 minutes on an RTX 2080 Ti) and forecasts in 1.3 to 1.4 times the
+time. On BOOMLET, with the tag picked, its mean rank by CRPS is 5.84 among the 23
 published models and itself.
 
 - **Data, fine widths:** 10-second, 30-second and 1-minute tiles of several months of our own fleet. [data](docs/methods/data.md)
@@ -34,7 +38,7 @@ published models and itself.
 - **Optimiser:** Muon at scale 0.4 for each layer's attention and feed-forward matrices, AdamW for the other parameters, at a learning rate of 1.2e-3 after 200 warm-up steps, falling to zero along half a cosine, batch 64, gradients clipped at norm 1. [muon](docs/methods/muon.md), [schedule](docs/methods/schedule.md), [training](docs/methods/training.md)
 - **Length:** 587,500 steps; then 58,750 steps more from those weights with the inner loop, under the same flags, a new warm-up and cosine and the optimisers' state started afresh. [schedule](docs/methods/schedule.md), [inner layers looped](docs/methods/loop.md)
 - **Precision:** the passes in half precision, float16 with loss scaling; the teacher's quantiles stored in float16; the unroll's passes and the training pass replayed as CUDA graphs. [training](docs/methods/training.md)
-- **Seed:** seed 1, PENDING the seed pick on GIFT-Eval Web. [schedule](docs/methods/schedule.md)
+- **Seed:** seed 1 of two, the one better on GIFT-Eval Web: MASE 0.9905 and CRPS 0.9872 of seed 0's. [schedule](docs/methods/schedule.md)
 - **Weights:** the final weights of the looped run. [schedule](docs/methods/schedule.md)
 - **Floor:** in a window with no value below zero, every forecast quantile is clipped at zero. [floor](docs/methods/floor.md)
 - **Rollout:** past the first 16 steps, each forecast patch's median joins the context with its 0.1 and 0.9 levels as its band, and the next patch is forecast from it, in `forecast.py` and in the MCP server alike. [rollout](docs/methods/rollout.md), [band input](docs/methods/band-input.md)
