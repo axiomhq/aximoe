@@ -783,6 +783,9 @@ def parse(argv=None) -> argparse.Namespace:
     ap.add_argument("--rope", default="off", choices=["on", "off"], help="rotary positions in every attention, no position embedding")
     ap.add_argument("--qk-norm", default="off", choices=["on", "off"], help="normalised queries and keys with a learned gain per head")
     ap.add_argument("--loops", type=int, default=1, help="times the layers run in sequence with the same weights")
+    ap.add_argument("--loop-inner", type=int, default=None,
+                    help="times the layers between the first and the last run in sequence with the same weights (default 1); "
+                         "with --load it sets the loaded model's count, on its unchanged weights")
     ap.add_argument("--canon", type=int, default=0,
                     help="positions, the position itself last, each layer mixes into its input and into its feed-forward input")
     ap.add_argument("--canon-held", default="off", choices=["on", "off"],
@@ -939,6 +942,9 @@ def parse(argv=None) -> argparse.Namespace:
                          "in single precision; printed are the count of values that differ and each pass's distance to single precision")
     ap.add_argument("--compile-mode", default="reduce-overhead", choices=["default", "reduce-overhead"],
                     help="torch.compile's mode; reduce-overhead replays the compiled passes as CUDA graphs")
+    ap.add_argument("--spill-limit", type=int, default=16,
+                    help="the compiler's autotuner times only the block shapes whose kernels spill at most this many registers "
+                         "(16, the compiler's default); 1000000 times every shape")
     ap.add_argument("--device", default="cuda", help="cuda, cpu, or mps on a Mac")
     args = ap.parse_args(argv)
     a, b = args.lambda_.split(":")
@@ -998,7 +1004,8 @@ def main(argv=None, link=None):
                         flow_head=args.flow_head == "on", horizon_patches=args.horizon_patches,
                         band_input=args.unroll > 0, mask_tail=args.mask_tail, mask_min=args.mask_min,
                         anchors=args.anchors == "on", copy_input=args.copy_input == "on",
-                        sibling_input=args.sibling_input, loops=args.loops, io_hidden=args.io_hidden,
+                        sibling_input=args.sibling_input, loops=args.loops,
+                        loop_inner=1 if args.loop_inner is None else args.loop_inner, io_hidden=args.io_hidden,
                         rope=args.rope == "on", qk_norm=args.qk_norm == "on", canon=args.canon, recurrent=args.recurrent,
                         canon_held=args.canon_held == "on",
                         across=args.across, level_head=args.level_head == "on",
@@ -1021,6 +1028,9 @@ def main(argv=None, link=None):
         if args.error_input == "on" and not model.cfg.error_input:
             # the loaded weights go on unchanged; the error input starts from zero weights
             model = student.widen(model, dataclasses.replace(model.cfg, error_input=True)).to(device)
+        if args.loop_inner is not None:
+            # the loop adds no parameters: the loaded weights run in the new order
+            model.cfg = dataclasses.replace(model.cfg, loop_inner=args.loop_inner)
         cfg = model.cfg
     else:
         model = Student(cfg).to(device)
@@ -1045,6 +1055,7 @@ def main(argv=None, link=None):
           f"{' copy input on' if cfg.copy_input else ''}"
           f"{f' sibling input of {cfg.sibling_input}' if cfg.sibling_input else ''}"
           f"{f' layers run {cfg.loops} times' if cfg.loops > 1 else ''}"
+          f"{f' inner layers run {cfg.loop_inner} times' if cfg.loop_inner > 1 else ''}"
           f"{' rotary positions' if cfg.rope else ''}{' normalised queries and keys' if cfg.qk_norm else ''}"
           f"{f' mix of {cfg.canon} positions per layer' if cfg.canon else ''}{' from held positions' if cfg.canon_held else ''}"
           f"{f' recurrent first layer of width {cfg.recurrent}' if cfg.recurrent else ''}"
@@ -1140,6 +1151,8 @@ def main(argv=None, link=None):
         if matrices is not None:
             opts[1].load_state_dict(resume["muon"])
         scaler.load_state_dict(resume.get("scaler", scaler.state_dict()))
+    torch._inductor.config.triton.spill_threshold = args.spill_limit
+    print(f"autotuner spill limit: {args.spill_limit} registers", flush=True)
     forward_full = torch.compile(model.forward_full, mode=args.compile_mode) if args.compile == "on" else model.forward_full
     hidden_fn = torch.compile(model.hidden, mode=args.compile_mode) if args.compile == "on" else model.hidden
     head_fn = torch.compile(model.head, mode=args.compile_mode) if args.compile == "on" else model.head

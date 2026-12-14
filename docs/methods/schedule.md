@@ -4,6 +4,8 @@ In use since 2026-11-15, in the release `aximoe-261115`.
 
 Since 2026-11-23 the published model `aximoe-261123` runs the same decay over 1,175,000 steps, 16 hours 35 minutes on an RTX 2080 Ti: with 13 tiles of a batch generated afresh instead of 6 ([pulse trains](pulse-trains.md)), the longer run draws the stored tiles as often as before. Its final weights are published; seed 1.
 
+Since 2026-12-14 the published model `aximoe-261214` runs the same decay over 587,500 steps with Muon ([muon](muon.md)), 6 hours 16 minutes on an RTX 2080 Ti, then a new warm-up and the same decay over 58,750 steps with its inner layers looped ([inner layers looped](loop.md)), 52 minutes. The final weights of the second run are published; seed 1.
+
 ## What it does
 
 After 200 warm-up steps the learning rate falls from 1.2e-3 to zero along half a cosine over the

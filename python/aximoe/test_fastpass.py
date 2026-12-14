@@ -18,8 +18,8 @@ TOLERANCE = 2e-5
 
 def model_of(**changes) -> Student:
     torch.manual_seed(3)
-    cfg = StudentConfig(d_model=32, heads=4, layers=2, d_ff=48, tags=8, backbone_tags=True, top_k=1, resolutions=3,
-                        resolution_tags=True, band_input=True, canon=4, frozen_feedback=True, **changes)
+    cfg = StudentConfig(**{**dict(d_model=32, heads=4, layers=2, d_ff=48, tags=8, backbone_tags=True, top_k=1, resolutions=3,
+                                  resolution_tags=True, band_input=True, canon=4, frozen_feedback=True), **changes})
     model = Student(cfg)
     with torch.no_grad():
         # the parameters that start at zero get values, so every term of a pass counts
@@ -62,6 +62,14 @@ class Rows(unittest.TestCase):
 
     def test_with_rotary_positions_too(self):
         self.passes(model_of(rope=True))
+
+    def test_with_the_layers_looped(self):
+        # three layers run twice: six places of the stack, each with a cache of its own
+        self.passes(model_of(rope=True, layers=3, loops=2))
+
+    def test_with_the_inner_layers_looped(self):
+        # three layers, the middle one twice: four places of the stack, each with a cache of its own
+        self.passes(model_of(rope=True, layers=3, loop_inner=2))
 
 
 if __name__ == "__main__":

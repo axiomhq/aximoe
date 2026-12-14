@@ -4,6 +4,8 @@ In use since 2026-11-15, in the release `aximoe-261115`.
 
 Since 2026-11-23 the published model `aximoe-261123` learns these forecasts on its 16-step grid: the passes below and their twins read from step 16 of each tile (`ahead16-313m/`), for the same tiles. At full length they are worth 0.9828 of BOOMLET's MASE (95 % paired interval 0.9741 to 0.9907) and 0.9771 of its CRPS (0.9651 to 0.9877) over the same model without them ([patch width](patch-width.md)).
 
+Since 2026-12-14 the published model `aximoe-261214` does the same; the rest of this page holds for it.
+
 ## What it does
 
 The store's teacher forecasts are one patch ahead: at every position Toto 2.0 313m has seen all

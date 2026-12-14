@@ -25,7 +25,8 @@ beside them; Aximö instead learns from the tags what kind of series it is readi
 
 ![Four container metrics with Aximö's quantile forecast and the held-out truth](images/forecast.png)
 
-This revision is `aximoe-261123`, 4,036,464 parameters. Each published model is a tag of this
+This revision is `aximoe-261214`, 4,036,464 parameters; its two inner layers run twice on the
+same weights. Each published model is a tag of this
 repository named `aximoe-YYMMDD`; `main` holds the latest.
 
 ## The two tags: which metric, at which interval
@@ -34,7 +35,7 @@ Every block of 16 samples is embedded, and two learned vectors are added to it b
 transformer reads it: the row of the series' **channel**, the metric it measures, and the row of
 its **resolution**, the seconds per sample.
 
-| table      | rows in `aximoe-261123`                                            | in `model.json` |
+| table      | rows in `aximoe-261214`                                            | in `model.json` |
 |------------|--------------------------------------------------------------------|-----------------|
 | channel    | 36 container metrics, plus `unknown`                               | `channels`      |
 | resolution | 10 s, 30 s, 1, 2, 5, 10, 15, 20 and 30 min, 1 h, plus `unknown`    | `widths`        |
@@ -88,8 +89,8 @@ This repository holds what the model needs to run: its code, its pinned dependen
 example. With Python 3.12 or newer and [uv](https://docs.astral.sh/uv/):
 
 ```bash
-hf download axiomhq/aximoe --revision aximoe-261123 --local-dir aximoe-261123
-cd aximoe-261123 && uv sync
+hf download axiomhq/aximoe --revision aximoe-261214 --local-dir aximoe-261214
+cd aximoe-261214 && uv sync
 uv run python python/aximoe/forecast.py --model . \
     --in examples/series.f32 --out bands.f32 --resolution 60 --tag auto --length 2016
 ```
@@ -173,7 +174,7 @@ org_id = "your-org-id"         # the X-Axiom-Org-Id header
 Register it with Claude Code, pointing `AXIMOE_MODEL` at the downloaded folder:
 
 ```bash
-cd aximoe-261123   # the folder from Use
+cd aximoe-261214   # the folder from Use
 claude mcp add -s user aximoe \
     -e AXIMOE_MODEL=$PWD -e AXIMOE_DEVICE=cpu \
     -- $PWD/.venv/bin/python $PWD/python/aximoe/mcp_server.py
@@ -201,7 +202,8 @@ at those intervals and at 2, 10 and 20 minutes. Every forecast is scored
 against what the series did next, at all 15 quantile levels. The forecasts of Datadog's
 [Toto 2.0 313m](https://huggingface.co/Datadog/Toto-2.0-313m) on the same series supplement the
 data as a second target for the inner band, the nine levels from 10 to 90 %. Training ran
-1,175,000 steps. No series of the public benchmark below is trained on.
+587,500 steps, then 58,750 more with the two inner layers run twice on the same weights. No
+series of the public benchmark below is trained on.
 
 ## Evaluation
 
@@ -214,18 +216,19 @@ models and Aximö; shown are the two above and the two below it:
 | model            |   MASE |   CRPS | mean rank by CRPS |
 |------------------|-------:|-------:|------------------:|
 | Toto 2.0 313m    | 0.5853 | 0.4856 |              2.99 |
-| Toto 2.0 22m     | 0.6008 | 0.4997 |              4.50 |
-| `aximoe-261123`  | 0.6218 | 0.5136 |              6.19 |
-| Toto 2.0 4m      | 0.6241 | 0.5172 |              6.38 |
-| Toto 1.0         | 0.6166 | 0.5188 |              6.99 |
+| Toto 2.0 22m     | 0.6008 | 0.4997 |              4.53 |
+| `aximoe-261214`  | 0.6171 | 0.5100 |              5.84 |
+| Toto 2.0 4m      | 0.6241 | 0.5172 |              6.43 |
+| Toto 1.0         | 0.6166 | 0.5188 |              7.03 |
 
 ## Limitations
 
 - After a short spike just before the forecast, the median stays high for hundreds of steps.
-- The 99 %, 99.5 % and 99.9 % levels score worse than in `aximoe-261115`: their quantile loss is 9
-  to 57 % higher on a metric the model has no channel row for and 16 to 32 % higher on containers
-  it never saw. The 10 to 90 % band and the median score better.
-- A forecast takes about 2.2 times as long as with `aximoe-261115`, which read blocks of 32
-  samples.
+- On a metric the model has no channel row for, the 1 % and 5 % levels score 3.1 and 1.3 % worse
+  than in `aximoe-261123` and the median 0.4 % worse; the 99 % and higher levels score 14 to 26 %
+  better there.
+- A forecast takes 1.3 to 1.4 times as long as with `aximoe-261123`, whose layers each run once:
+  in the MCP server's shape, 8 hours of 1-minute context forecast 60 minutes ahead, 4,096 series
+  take 10.1 s against 7.3 s on 8 threads of an AMD Ryzen Threadripper 3960X.
 - It is trained on container metrics; other kinds of series have no channel row of their own and
   run on the `unknown` row or, with `--tag auto`, the row that fits them best.

@@ -1,7 +1,7 @@
 # Muon for the hidden matrices
 
-Available since 2026-11-24 as `--optimizer muon`. The published model `aximoe-261123` was trained
-with AdamW alone.
+Available since 2026-11-24 as `--optimizer muon`; the published model `aximoe-261214` trains with
+it. The model before it, `aximoe-261123`, was trained with AdamW alone.
 
 ## What it does
 

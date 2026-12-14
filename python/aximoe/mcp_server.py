@@ -6,7 +6,7 @@ line:
         --containers '.*' --at 2026-10-25T17:45:00Z [--duration 60] [--threshold 0.99] [--history-days 1]
 
 `AXIMOE_MODEL` is the model directory (`student.pt` and `model.json`, default
-`<repo>/data/models/aximoe-261123`), at whose patch width the process runs; `AXIMOE_DEVICE` is
+`<repo>/data/models/aximoe-261214`), at whose patch width the process runs; `AXIMOE_DEVICE` is
 `cpu` (default) or `cuda`, `AXIMOE_MCP_LOG`
 is the JSON-lines call log, and `AXIMOE_OUTPUT` is `text` (default) or `json`, which appends the
 report as JSON. Diagnostics go to stderr, as stdout carries the protocol.
@@ -52,7 +52,7 @@ INSTRUCTIONS = (
 
 
 def model_directory() -> str:
-    return os.environ.get("AXIMOE_MODEL", os.path.join(REPO, "data", "models", "aximoe-261123"))
+    return os.environ.get("AXIMOE_MODEL", os.path.join(REPO, "data", "models", "aximoe-261214"))
 
 
 def state() -> inv.State:

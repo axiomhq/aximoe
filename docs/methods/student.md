@@ -4,6 +4,8 @@ Since 2026-11-15 the release `aximoe-261115` adds a mix of four positions to eac
 
 Since 2026-11-23 the published model `aximoe-261123` reads 127 patches of 16 steps ([patch width](patch-width.md)) with rotary positions in place of the position table ([rotary positions](rotary-positions.md)), 4,036,464 parameters. The rest of this page holds for it.
 
+Since 2026-12-14 the published model `aximoe-261214` has the same shape and runs its two inner layers twice ([inner layers looped](loop.md)); the rest of this page holds for it.
+
 The shape of the first dense student of 2026-10-28 (four layers of width 256, fifteen monotone
 levels), in PyTorch since 2026-10-31. The release `aximoe-261105` is this
 network with the band input's wider patch embedding ([band input](band-input.md)), 4,351,840
@@ -27,7 +29,8 @@ SiLU (sigmoid linear unit, `x * sigmoid(x)`), `Linear(1024, 256)`; plus a learne
 of the 64 positions (`pos`), the channel row and the resolution row ([tags](tags.md)).
 
 **Backbone** (`Layer`). Four pre-norm layers of width 256: each block normalises its input and
-adds its output back to the stream.
+adds its output back to the stream. With `--loop-inner` the layers between the first and the last
+run more than once on the same weights ([inner layers looped](loop.md)).
 - RMSNorm (root-mean-square normalisation, eps 1e-4), then causal self-attention with four heads
   (`nn.MultiheadAttention` under an upper-triangular mask: a patch attends to itself and the
   patches before it);

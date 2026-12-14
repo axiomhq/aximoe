@@ -5,6 +5,8 @@ In use since 2026-11-15, in the release `aximoe-261115`
 
 Since 2026-11-23 the published model `aximoe-261123` keeps the mix, over patches of 16 steps and beside rotary positions ([rotary positions](rotary-positions.md)); 4,036,464 parameters in all.
 
+Since 2026-12-14 the published model `aximoe-261214` does the same; the rest of this page holds for it.
+
 ## What it does
 
 Each layer adds to every position, per dimension, a learned weighted sum of that position and the

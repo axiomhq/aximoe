@@ -34,7 +34,7 @@ HALF = os.environ.get("AXIMOE_FAST_HALF", "auto")
 def supports(model: Student) -> bool:
     """Whether `Bundle` covers every part of the model's one-position pass."""
     cfg = model.cfg
-    return bool(cfg.band_input and cfg.horizon_patches == 1 and cfg.loops == 1 and model.side == 0
+    return bool(cfg.band_input and cfg.horizon_patches == 1 and model.side == 0
                 and model.embed2 is not None and model.head1 is not None and model.history_in is None
                 and model.series_start is None
                 and not (cfg.experts or cfg.recurrent or cfg.across or cfg.anchors or cfg.level_head or cfg.flow_head
@@ -69,6 +69,9 @@ class Bundle:
             self.out_proj.append(like(layer.attn.out_proj.weight))
             self.wv.append(fixed((2 * ff, d), dtype, device))
             self.w_out.append(like(layer.w_out.weight))
+        # the layer each place of `Student.stack` runs; the caches go by place, the weights by layer
+        place = {id(layer): i for i, layer in enumerate(model.layers)}
+        self.order = [place[id(layer)] for layer in model.stack()]
         self.caches: dict = {}
 
     @torch.no_grad()
@@ -89,7 +92,7 @@ class Bundle:
 
     def cache(self, cached_pass):
         """`cached_pass` (`Student.cached_pass`) after a `refresh`, its cache split into tensors at fixed
-        addresses: per layer the keys and values, then, under `canon`, what the two mixes read."""
+        addresses: per place of `Student.stack` the keys and values, then, under `canon`, what the two mixes read."""
 
         def run(*args, **kwargs):
             self.refresh()
@@ -152,10 +155,11 @@ class Bundle:
             upper = tags // TAG_BASE
             x = x + m.resolution_tags(torch.where(upper == 0, cfg.resolutions - 1, upper - 1))[:, None]
         kept_rows = []
-        for i, layer in enumerate(m.layers):
-            kept = states[2 * i] if self.canon else states[i]
+        for j, i in enumerate(self.order):
+            layer = m.layers[i]
+            kept = states[2 * j] if self.canon else states[j]
             if self.canon:
-                mixed = states[2 * i + 1]
+                mixed = states[2 * j + 1]
                 a = x[:, 0]
                 x = x + mix_back_at(mixed[:, :, :d], p, a, layer.canon_a)
             if MERGE_QKV:

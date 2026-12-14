@@ -1,6 +1,6 @@
 # Patches of 16 steps
 
-In use since 2026-11-23, in the published model `data/models/aximoe-261123`
+In use since 2026-11-23, in the published models `aximoe-261123` and `data/models/aximoe-261214`
 (`model.json`: `patch` 16, `context` 2032).
 
 ## What it does

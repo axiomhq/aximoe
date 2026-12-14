@@ -142,6 +142,35 @@ class Shapes(unittest.TestCase):
         self.assertEqual(plain.num_params() - linear.num_params(),
                          (4 * PATCH + 32 + 1) * 128 + 128 * (15 * PATCH + 32 + 1) + 15 * PATCH + 32 - (4 * PATCH * 32 + 32 + 32 * 15 * PATCH + 15 * PATCH))
 
+    def test_inner_loops_run_the_layers_between_the_first_and_the_last_again(self):
+        torch.manual_seed(0)
+        base = dict(d_model=32, heads=4, layers=4, d_ff=48, band_input=True)
+        for extra in (dict(loop_inner=2), dict(loop_inner=2, rope=True, canon=4), dict(loop_inner=3, loops=2, recurrent=8)):
+            model = Student(StudentConfig(**base, **extra)).eval()
+            mixes = [w for layer in model.layers for w in (layer.canon_a, layer.canon_c) if w is not None]
+            for w in mixes + ([model.recurrent_out.weight] if model.recurrent is not None else []):
+                torch.nn.init.normal_(w, std=0.3)
+            first, *inner, last = model.layers
+            order = ([first] + inner * model.cfg.loop_inner + [last]) * model.cfg.loops
+            self.assertEqual([id(layer) for layer in model.stack()], [id(layer) for layer in order])
+            single = Student(StudentConfig(**base, **{k: v for k, v in extra.items() if k not in ("loop_inner", "loops")}))
+            self.assertEqual(model.num_params(), single.num_params())
+            n = 6
+            inputs = torch.randn(n, SEQ, PATCH)
+            mask = (torch.rand(n, SEQ, PATCH) > 0.2).float()
+            band = torch.randn(n, SEQ, 2 * PATCH) * 0.1
+            rows = torch.arange(n)
+            at = torch.randint(0, POSITIONS - 1, (n,))
+            with torch.no_grad():
+                full = model.forward_full(inputs, mask, None, None, band)[0]
+                q, states = model.cached_pass(inputs, mask, None, band)
+                self.assertEqual(len(states), len(order) + (model.cfg.recurrent > 0))
+                torch.testing.assert_close(q, full, rtol=1e-5, atol=1e-5)
+                inputs[rows, at], mask[rows, at] = torch.randn(n, PATCH), 1.0
+                got = model.next_position(inputs, mask, band, None, at, states)
+                torch.testing.assert_close(got, model.forward_full(inputs, mask, None, None, band)[0][rows, at], rtol=1e-5, atol=1e-5)
+        self.assertEqual(len(Student(StudentConfig(**dict(base, layers=2), loop_inner=5)).stack()), 2)
+
     def test_mixed_and_recurrent_students_extend_leading_positions(self):
         torch.manual_seed(0)
         base = dict(d_model=32, heads=4, layers=2, d_ff=48, band_input=True)

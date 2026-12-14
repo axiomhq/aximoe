@@ -4,6 +4,8 @@ Since 2026-11-15 the release `aximoe-261115` trains on this data and more: [coar
 
 Since 2026-11-23 the published model `aximoe-261123` trains on the same data as `aximoe-261115`.
 
+Since 2026-12-14 the published model `aximoe-261214` does the same; the rest of this page holds for it.
+
 In use since 2026-11-02, in the release `aximoe-261105`: its run (seed 2, since 2026-11-05)
 trained on the store of record at a third of the draws per bin width.
 

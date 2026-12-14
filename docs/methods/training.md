@@ -4,6 +4,8 @@ Since 2026-11-15 the release `aximoe-261115` trains under a cosine decay for 1,0
 
 Since 2026-11-23 the published model `aximoe-261123` trains for 1,175,000 steps ([schedule](schedule.md)) in half precision: `--dtype fp16` runs the passes under float16 autocast with loss scaling, and the unroll's passes and the training pass replay as CUDA graphs. Seed 1.
 
+Since 2026-12-14 the published model `aximoe-261214` trains for 587,500 steps under Muon and AdamW ([muon](muon.md)) and 58,750 more with its inner layers looped ([inner layers looped](loop.md)), in the same half precision. Seed 1.
+
 Batch 64 at a learning rate of 1.2e-3 after 200 warm-up steps since 2026-10-28, the compiled
 PyTorch trainer since 2026-10-31. The release `aximoe-261105` is, since
 2026-11-05, a run of seed 2, trained 2026-11-05 on the A40 (an

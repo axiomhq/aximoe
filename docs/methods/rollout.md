@@ -4,6 +4,8 @@ Since 2026-11-15 the release `aximoe-261115` is trained for this rollout over up
 
 Since 2026-11-23 the published model `aximoe-261123` rolls out in patches of 16 steps ([patch width](patch-width.md)) and is trained for it over up to 61 patches ([deep unroll](deep-unroll.md)); the page holds for it.
 
+Since 2026-12-14 the published model `aximoe-261214` does the same; the rest of this page holds for it.
+
 Median feedback is the rollout of every forecaster since the first runs on BOOMLET (Datadog's
 public observability benchmark) of 2026-10-30, today `forecast.py` (the path BOOMLET runs
 through) and the MCP (Model Context Protocol) server; the floor acts before the feedback since

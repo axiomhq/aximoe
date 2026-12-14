@@ -1,7 +1,7 @@
 # The rollout's frame at the scale floor
 
-In use since 2026-11-23 for the published benchmark numbers of
-`data/models/aximoe-261123` (`forecast.py --frame context-at-floor`).
+In use since 2026-11-23 for the published benchmark numbers of `aximoe-261123` and
+`data/models/aximoe-261214` (`forecast.py --frame context-at-floor`).
 
 ## What it does
 

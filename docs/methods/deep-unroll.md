@@ -4,6 +4,8 @@ In use since 2026-11-15, in the release `aximoe-261115`.
 
 Since 2026-11-23 the published model `aximoe-261123` unrolls up to 17 patches of 16 steps on half of the steps and up to 61 on the other half (`--unroll 17 --unroll-depths 17:0.5,61:0.5`), 272 and 976 steps where the page's recipe reaches 256 and 960, at 19.7 steps a second on an RTX 2080 Ti in half precision ([patch width](patch-width.md)).
 
+Since 2026-12-14 the published model `aximoe-261214` does the same; the rest of this page holds for it.
+
 ## What it does
 
 The unroll ([band input](band-input.md)) replaces a tile's last context patches by the model's

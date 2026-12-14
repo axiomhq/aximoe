@@ -1,6 +1,6 @@
 # Rotary positions
 
-In use since 2026-11-23, in the published model `data/models/aximoe-261123`
+In use since 2026-11-23, in the published models `aximoe-261123` and `data/models/aximoe-261214`
 (`model.json` config: `rope` true).
 
 ## What it does
